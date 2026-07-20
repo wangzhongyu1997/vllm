@@ -280,7 +280,13 @@ class MossTranscribeDiarizeWhisperEncoder(WhisperEncoder):
             prefix=prefix,
         )
         self.audio_merge_size = int(vllm_config.model_config.hf_config.audio_merge_size)
-        self.max_encoder_batch: int | None = None
+
+        # Limit encoder batch to avoid OOM on GPUs.
+        self.max_encoder_batch: int = getattr(
+            vllm_config.model_config.hf_config.audio_config,
+            "max_encoder_batch",
+            8
+        )
 
     def load_weights(self, weights: Iterable[tuple[str, torch.Tensor]]) -> set[str]:
         weights = _create_fake_bias_for_k_proj(weights, ".k_proj.weight")
